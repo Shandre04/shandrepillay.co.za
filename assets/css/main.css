@@ -877,7 +877,9 @@ html.veil-in .page { opacity: 0; animation: showPage 0s 1.5s forwards; }
 /* ---------- Print (the CV PDF is printed from cv.html?print) ---------- */
 @page { size: A4; margin: 14mm 15mm; }
 @media print {
-  html { font-size: 74%; }
+  /* white paper whatever the computer's theme: the dark-mode pre-paint sets an
+     inline background on <html>, which would show below the content on the last page */
+  html { font-size: 74%; background: #fff !important; }
   body, body.dark-mode {
     --ground: #fff; --paper: #fff; --ink: #1c2321; --muted: #4a524e; --accent: #7d4f6b; --rule: #cfd2ce; --outline: #b9bdb9;
     background: #fff; color: #1c2321;
