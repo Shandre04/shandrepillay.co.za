@@ -251,6 +251,7 @@ main.home > * { padding-inline: var(--pad-x); }
 .brand:hover .logo-word::after, .brand:focus-visible .logo-word::after { transform: scaleX(1); }
 
 .header-right { display: flex; align-items: center; gap: 1.5rem; }
+.site-nav { display: flex; align-items: center; }
 .nav-list { position: relative; display: flex; align-items: center; gap: 1.6rem; list-style: none; margin: 0; padding: 0; }
 .nav-link {
   display: inline-block;
@@ -507,8 +508,9 @@ body.dark-mode .theme-switch::after { transform: translateX(1.2rem); background:
 .save7-mark.play .v7-a { animation: v7InA 0.85s cubic-bezier(.3, 1.35, .5, 1) both; }
 .save7-mark.play .v7-b { animation: v7InB 0.85s cubic-bezier(.3, 1.35, .5, 1) 0.14s both; }
 @media (hover: hover) and (pointer: fine) {
-  .strip-item:hover .save7-mark.play .v7-a { animation: v7ApartA 0.7s cubic-bezier(.3, 1.2, .5, 1); }
-  .strip-item:hover .save7-mark.play .v7-b { animation: v7ApartB 0.7s cubic-bezier(.3, 1.2, .5, 1); }
+  /* only once the mark has settled (.played): leaving the hover just ends the nudge, never replays the entrance */
+  .strip-item:hover .save7-mark.played .v7-a { animation: v7ApartA 0.45s cubic-bezier(.3, 1.2, .5, 1); }
+  .strip-item:hover .save7-mark.played .v7-b { animation: v7ApartB 0.45s cubic-bezier(.3, 1.2, .5, 1); }
 }
 
 /* ---------- Home: currently & recent ---------- */
@@ -701,8 +703,14 @@ main:not(.home) {
 .acc-chev svg { width: 1rem; height: 1rem; }
 .acc-head:hover .acc-chev, .acc-head:focus-visible .acc-chev { border-color: var(--accent); color: var(--accent); }
 .acc-open .acc-chev { transform: rotate(180deg); background: var(--tint); }
-.acc-body { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.42s var(--ease), opacity 0.3s var(--ease); }
-.acc-open > .acc-body, .acc-open .acc-body { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 0.42s var(--ease), opacity 0.35s var(--ease) 0.06s; }
+/* collapsed details are hidden for real (visibility), so screen readers skip them;
+   visibility flips only after the close finishes, and at once on open */
+.acc-body { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.42s var(--ease), opacity 0.3s var(--ease), visibility 0s linear 0.42s; }
+.acc-open > .acc-body, .acc-open .acc-body { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.42s var(--ease), opacity 0.35s var(--ease) 0.06s, visibility 0s; }
+/* the real control inside each heading: looks like the heading text */
+.acc-btn { all: unset; cursor: pointer; text-align: start; }
+.acc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.acc-head:has(.acc-btn:focus-visible) .acc-chev { border-color: var(--accent); color: var(--accent); }
 .acc-inner { min-height: 0; overflow: hidden; }
 .acc-meta { cursor: pointer; }
 .cv-item.acc-item { padding: 0.9rem 0; margin: 0; border-top: 1px solid var(--rule); }
@@ -803,6 +811,9 @@ html.veil-in .page { opacity: 0; animation: showPage 0s 1.5s forwards; }
 @media (max-width: 54rem) {
   .menu-toggle { display: inline-grid; }
   .nav-slider { display: none; }
+  /* while the drawer is open the page behind can't scroll, and back-to-top steps aside */
+  html.menu-open { overflow: hidden; }
+  html.menu-open .back-to-top { display: none; }
   /* the menu slides in sideways as a frosted panel */
   .brand, .menu-toggle, .theme-switch { position: relative; z-index: 2; }
   .nav-list {
@@ -894,7 +905,7 @@ html.veil-in .page { opacity: 0; animation: showPage 0s 1.5s forwards; }
   .cv-head + h2 { margin-top: 0; }
   .reveal { opacity: 1 !important; transform: none !important; }
   .cv-item { break-inside: avoid; margin-bottom: 0.9rem; }
-  .acc-body { grid-template-rows: 1fr !important; opacity: 1 !important; }
+  .acc-body { grid-template-rows: 1fr !important; opacity: 1 !important; visibility: visible !important; }
   .acc-chev, .acc-tools { display: none !important; }
   .acc-head { cursor: auto; }
   .cv-item.acc-item { padding: 0; margin: 0 0 0.9rem; border: 0; }

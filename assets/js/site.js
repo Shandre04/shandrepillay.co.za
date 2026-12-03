@@ -122,12 +122,22 @@
   var list = document.querySelector('.nav-list');
   if (toggle && list) {
     var icon = toggle.querySelector('path');
+    // While the drawer is open the page behind it is inert: no focus, no screen-reader access, no scroll
+    var behind = Array.prototype.slice.call(document.querySelectorAll('main, .site-footer, .back-to-top'));
     var setMenu = function (open) {
       list.classList.toggle('open', open);
+      document.documentElement.classList.toggle('menu-open', open);
+      behind.forEach(function (el) { if (open) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
       toggle.setAttribute('aria-expanded', open);
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       if (icon) icon.setAttribute('d', open ? 'M6 6l12 12M18 6L6 18' : 'M3 6h18M3 12h18M3 18h18');
+      if (open) { var first = list.querySelector('.nav-link'); if (first) first.focus({ preventScroll: true }); }
     };
+    if (window.matchMedia) {   // widening past the drawer breakpoint closes it, so nothing stays inert
+      var wide = matchMedia('(min-width: 54.01rem)');
+      var onWide = function () { if (wide.matches && list.classList.contains('open')) setMenu(false); };
+      if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
+    }
     toggle.setAttribute('aria-label', 'Open menu');
     toggle.addEventListener('click', function () { setMenu(!list.classList.contains('open')); });
     document.addEventListener('click', function (e) {   // tap outside the panel closes it
@@ -251,7 +261,9 @@
           setTimeout(function () { el.classList.remove('reveal', 'in'); }, 700);   // hand hover transitions back
         }, delay);
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    // threshold 0: tall blocks like the CV sheet must reveal as soon as any part is in view.
+    // (A percentage threshold never fires when a block is many screens tall, e.g. at 200% zoom.)
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
     Array.prototype.forEach.call(targets, function (el, n) {
       if (seen.has(el)) return;
       seen.add(el);
@@ -279,10 +291,16 @@
       var id = 'acc-' + (++accUid);
       var head = document.createElement('div');
       head.className = 'acc-head';
-      head.setAttribute('role', 'button');
-      head.setAttribute('tabindex', '0');
-      head.setAttribute('aria-expanded', 'false');
-      head.setAttribute('aria-controls', id);
+      // A real <button> inside the heading: keyboard and screen readers get a proper control,
+      // and the heading stays a heading. The whole row stays clickable with a mouse.
+      var labelEl = /^H[1-6]$/.test(heads[0].tagName) ? heads[0] : (heads[0].querySelector('strong') || heads[0]);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'acc-btn';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-controls', id);
+      while (labelEl.firstChild) btn.appendChild(labelEl.firstChild);
+      labelEl.appendChild(btn);
       var title = document.createElement('div');
       title.className = 'acc-title';
       heads.forEach(function (h) { title.appendChild(h); });
@@ -305,12 +323,9 @@
       var toggle = function (force) {
         var open = typeof force === 'boolean' ? force : !item.classList.contains('acc-open');
         item.classList.toggle('acc-open', open);
-        head.setAttribute('aria-expanded', open);
+        btn.setAttribute('aria-expanded', open);
       };
-      head.addEventListener('click', function () { toggle(); });
-      head.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-      });
+      head.addEventListener('click', function () { toggle(); });   // the button's click bubbles here too
       var meta = item.querySelector('.entry-meta');
       if (meta) { meta.classList.add('acc-meta'); meta.addEventListener('click', function () { toggle(); }); }
       accItems.push({ item: item, toggle: toggle });
@@ -371,6 +386,11 @@
   // Save7 mark: assemble when the card scrolls into view
   var s7 = document.querySelector('.save7-mark');
   if (s7) {
+    // once assembled, drop the entrance so leaving a hover can never replay it
+    var settle = function (e) {
+      if (e.target.classList && e.target.classList.contains('v7-b')) { s7.classList.remove('play'); s7.classList.add('played'); s7.removeEventListener('animationend', settle); }
+    };
+    s7.addEventListener('animationend', settle);
     if (calm || !('IntersectionObserver' in window)) { s7.classList.add('play'); }
     else {
       var s7io = new IntersectionObserver(function (es) {
